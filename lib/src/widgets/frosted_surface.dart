@@ -6,6 +6,7 @@ class FrostedSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.blur = 20,
+    this.blurEnabled = true,
     this.borderRadius = const BorderRadius.all(Radius.circular(16)),
     this.padding,
     this.margin,
@@ -15,6 +16,9 @@ class FrostedSurface extends StatelessWidget {
 
   final Widget child;
   final double blur;
+
+  /// When false, skips [BackdropFilter] (saves GPU on inactive tabs).
+  final bool blurEnabled;
   final BorderRadius borderRadius;
   final EdgeInsets? padding;
   final EdgeInsets? margin;
@@ -35,22 +39,26 @@ class FrostedSurface extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.12)
             : Colors.white.withValues(alpha: 0.5));
 
+    final inner = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: fillColor,
+        borderRadius: borderRadius,
+        border: Border.all(color: edgeColor, width: 0.5),
+      ),
+      child: child,
+    );
+
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: fillColor,
-              borderRadius: borderRadius,
-              border: Border.all(color: edgeColor, width: 0.5),
-            ),
-            child: child,
-          ),
-        ),
+        child: blurEnabled
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: inner,
+              )
+            : inner,
       ),
     );
   }

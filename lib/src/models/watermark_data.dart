@@ -21,6 +21,10 @@ class WatermarkData {
   Color frameColor;
   double frameOpacity;
   double borderRadius;
+
+  /// Padding between frame edge and photo (independent of corner radius).
+  double imageMargin;
+
   Color? logoColor;
 
   /// Scales the whole watermark block (brand logo, device, subtitle, EXIF line) together.
@@ -49,6 +53,7 @@ class WatermarkData {
     this.frameColor = Colors.white,
     this.frameOpacity = 1.0,
     this.borderRadius = 0,
+    this.imageMargin = 0,
     this.logoColor,
     this.watermarkGroupScale = 1.0,
     this.brandLogoScale = 1.0,
@@ -64,6 +69,7 @@ class WatermarkData {
       frameColor: saved.frameColor,
       frameOpacity: saved.frameOpacity,
       borderRadius: saved.borderRadius,
+      imageMargin: saved.imageMargin,
       fontFamily: saved.fontFamily,
       brandId: saved.brandId != 'none' ? saved.brandId : exif.brandId,
       logoColor: saved.logoColor,
@@ -101,6 +107,7 @@ class WatermarkData {
     Color? frameColor,
     double? frameOpacity,
     double? borderRadius,
+    double? imageMargin,
     Color? logoColor,
     bool clearLogoColor = false,
     double? watermarkGroupScale,
@@ -124,6 +131,7 @@ class WatermarkData {
       frameColor: frameColor ?? this.frameColor,
       frameOpacity: frameOpacity ?? this.frameOpacity,
       borderRadius: borderRadius ?? this.borderRadius,
+      imageMargin: imageMargin ?? this.imageMargin,
       logoColor: clearLogoColor ? null : (logoColor ?? this.logoColor),
       watermarkGroupScale: watermarkGroupScale ?? this.watermarkGroupScale,
       brandLogoScale: brandLogoScale ?? this.brandLogoScale,
@@ -163,6 +171,9 @@ enum WatermarkPosition {
   overlayTopRight('Overlay TR'),
   overlayCenter('Center Logo'),
   aboveImage('Above Image'),
+
+  /// Logo on the left, device + EXIF on the right (Samsung-style bar).
+  splitBar('Split Bar'),
   none('None');
 
   const WatermarkPosition(this.label);

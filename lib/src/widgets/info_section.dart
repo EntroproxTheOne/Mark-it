@@ -3,7 +3,7 @@ import 'package:mark_it/src/models/brand_kit.dart';
 import 'package:mark_it/src/models/watermark_data.dart';
 import 'package:mark_it/src/services/font_service.dart';
 
-enum InfoLayout { row, column, centered }
+enum InfoLayout { row, column, centered, split }
 
 class InfoSection extends StatelessWidget {
   const InfoSection({
@@ -48,6 +48,7 @@ class InfoSection extends StatelessWidget {
     Widget inner = switch (layout) {
       InfoLayout.centered => _centered(font),
       InfoLayout.column => _column(font),
+      InfoLayout.split => _split(font),
       _ => _row(font),
     };
 
@@ -64,7 +65,12 @@ class InfoSection extends StatelessWidget {
         vertical: _textS(compact ? 6 : 12),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (brand != null) ...[
+            _brandLogo(logoSize, data.textColor),
+            SizedBox(width: _textS(compact ? 8 : 12)),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,21 +97,70 @@ class InfoSection extends StatelessWidget {
               ],
             ),
           ),
+          if (data.exifString.isNotEmpty) ...[
+            SizedBox(width: _textS(8)),
+            Flexible(
+              child: Text(
+                data.exifString,
+                textAlign: TextAlign.right,
+                style: font.copyWith(fontSize: _textS(compact ? 10 : 12)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Logo left, device + subtitle + EXIF stacked on the right.
+  Widget _split(TextStyle font) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: _textS(compact ? 10 : 16),
+        vertical: _textS(compact ? 6 : 12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
           if (brand != null) ...[
             _brandLogo(logoSize, data.textColor),
-            if (data.exifString.isNotEmpty)
-              Container(
-                width: 1,
-                height: _textS(20),
-                margin: EdgeInsets.symmetric(horizontal: _textS(10)),
-                color: data.textColor.withValues(alpha: 0.3),
-              ),
+            SizedBox(width: _textS(compact ? 10 : 14)),
           ],
-          if (data.exifString.isNotEmpty)
-            Text(
-              data.exifString,
-              style: font.copyWith(fontSize: _textS(compact ? 10 : 12)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (data.deviceName.isNotEmpty)
+                  Text(
+                    data.deviceName,
+                    textAlign: TextAlign.right,
+                    style: font.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: _textS(compact ? 12 : 14),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (data.subtitle.isNotEmpty)
+                  Text(
+                    data.subtitle,
+                    textAlign: TextAlign.right,
+                    style: font.copyWith(
+                      fontWeight: FontWeight.w500,
+                      fontSize: _textS(compact ? 10 : 11),
+                      color: data.textColor.withValues(alpha: 0.85),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (data.exifString.isNotEmpty)
+                  Text(
+                    data.exifString,
+                    textAlign: TextAlign.right,
+                    style: font.copyWith(fontSize: _textS(compact ? 10 : 12)),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );

@@ -10,6 +10,7 @@ import 'package:mark_it/src/features/settings/settings_screen.dart';
 import 'package:mark_it/src/features/recommended/recommended_screen.dart';
 import 'package:mark_it/src/features/editor/editor_screen.dart';
 import 'package:mark_it/src/features/onboarding/first_launch_tutorial.dart';
+import 'package:mark_it/src/services/display_service.dart';
 import 'package:mark_it/src/services/preset_service.dart';
 import 'package:mark_it/src/services/tutorial_service.dart';
 import 'package:mark_it/src/models/watermark_data.dart';
@@ -216,6 +217,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    DisplayService.preferHighestRefreshRate();
     _checkForSharedFile();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowTutorial());
   }
@@ -255,6 +257,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      DisplayService.preferHighestRefreshRate();
       _checkForSharedFile();
     }
   }
@@ -309,13 +312,34 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          HomeScreen(
-            key: const ValueKey('home'),
-            isActive: _currentIndex == 0,
+          TickerMode(
+            enabled: _currentIndex == 0,
+            child: HomeScreen(
+              key: const ValueKey('home'),
+              isActive: _currentIndex == 0,
+            ),
           ),
-          const RecommendedScreen(key: ValueKey('explore')),
-          const GalleryScreen(key: ValueKey('gallery')),
-          const SettingsScreen(key: ValueKey('settings')),
+          TickerMode(
+            enabled: _currentIndex == 1,
+            child: RecommendedScreen(
+              key: const ValueKey('explore'),
+              isActive: _currentIndex == 1,
+            ),
+          ),
+          TickerMode(
+            enabled: _currentIndex == 2,
+            child: GalleryScreen(
+              key: const ValueKey('gallery'),
+              isActive: _currentIndex == 2,
+            ),
+          ),
+          TickerMode(
+            enabled: _currentIndex == 3,
+            child: SettingsScreen(
+              key: const ValueKey('settings'),
+              isActive: _currentIndex == 3,
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: ClipRRect(
@@ -337,7 +361,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ),
             child: NavigationBar(
               selectedIndex: _currentIndex,
-              onDestinationSelected: (v) => setState(() => _currentIndex = v),
+              onDestinationSelected: (v) {
+                setState(() => _currentIndex = v);
+                DisplayService.preferHighestRefreshRate();
+              },
               destinations: [
                 const NavigationDestination(
                   icon: Icon(Icons.home_outlined),

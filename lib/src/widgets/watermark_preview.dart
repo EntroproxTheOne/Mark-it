@@ -63,6 +63,40 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
   double _gLogo(double px) => px * _layoutScale * _groupScale * _brandS;
   double _gTxt(double px) => px * _layoutScale * _groupScale * _infoS;
 
+  /// User margin around the photo inside the frame (scaled).
+  double _photoPadding() {
+    final d = widget.data;
+    final margin = d.imageMargin.clamp(0, 64);
+    final scaled = margin > 0 ? _s(margin) : 0.0;
+    final blurStyle = d.frameType == FrameType.blurFrame ||
+        d.frameType == FrameType.glassFrame;
+    if (blurStyle) {
+      final minBlur = _s(20);
+      return scaled < minBlur ? minBlur : scaled + _s(8);
+    }
+    return scaled;
+  }
+
+  Widget _framedPhoto(Widget imageChild) {
+    final d = widget.data;
+    return Padding(
+      padding: EdgeInsets.all(_photoPadding()),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(d.borderRadius),
+        child: _photoColumn(imageChild),
+      ),
+    );
+  }
+
+  InfoLayout _infoLayoutFor(WatermarkPosition position, {bool bar = false}) {
+    return switch (position) {
+      WatermarkPosition.splitBar => InfoLayout.split,
+      WatermarkPosition.bottomBar => InfoLayout.row,
+      WatermarkPosition.belowImage when bar => InfoLayout.row,
+      _ => InfoLayout.centered,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -217,14 +251,10 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
     };
     final fg = d.textColor;
 
-    Widget photoBlock() => Padding(
-      padding: EdgeInsets.all(d.borderRadius > 0 ? _s(12) : 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(d.borderRadius),
-        child: _isOverlayPosition
-            ? _photoColumn(_imageWithOverlay(fg))
-            : _photoColumn(_mainImage()),
-      ),
+    Widget photoBlock() => _framedPhoto(
+      _isOverlayPosition
+          ? _imageWithOverlay(fg)
+          : _mainImage(),
     );
 
     Widget slipContent({required Widget child}) {
@@ -413,18 +443,15 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
         children: [
           if (d.watermarkPosition == WatermarkPosition.aboveImage)
             _aboveInfo(textColor: textC),
-          Padding(
-            padding: EdgeInsets.all(d.borderRadius > 0 ? _s(16) : 0),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(d.borderRadius),
-              child: _isOverlayPosition
-                  ? _photoColumn(_imageWithOverlay(textC))
-                  : _photoColumn(_mainImage()),
-            ),
+          _framedPhoto(
+            _isOverlayPosition
+                ? _imageWithOverlay(textC)
+                : _mainImage(),
           ),
           if (d.watermarkPosition == WatermarkPosition.belowImage)
             _belowInfo(textC),
-          if (d.watermarkPosition == WatermarkPosition.bottomBar)
+          if (d.watermarkPosition == WatermarkPosition.bottomBar ||
+              d.watermarkPosition == WatermarkPosition.splitBar)
             _bottomBar(bg, textC),
         ],
       ),
@@ -453,18 +480,15 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
             children: [
               if (d.watermarkPosition == WatermarkPosition.aboveImage)
                 _aboveInfo(textColor: textC),
-              Padding(
-                padding: EdgeInsets.all(_s(20)),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(d.borderRadius),
-                  child: _isOverlayPosition
-                      ? _photoColumn(_imageWithOverlay(textC))
-                      : _photoColumn(_mainImage()),
-                ),
+              _framedPhoto(
+                _isOverlayPosition
+                    ? _imageWithOverlay(textC)
+                    : _mainImage(),
               ),
               if (d.watermarkPosition == WatermarkPosition.belowImage)
                 _belowInfo(textC),
-              if (d.watermarkPosition == WatermarkPosition.bottomBar)
+              if (d.watermarkPosition == WatermarkPosition.bottomBar ||
+                  d.watermarkPosition == WatermarkPosition.splitBar)
                 _bottomBar(Colors.transparent, textC),
             ],
           ),
@@ -497,7 +521,7 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
               if (d.watermarkPosition == WatermarkPosition.aboveImage)
                 _glassInfoBar(textC),
               Padding(
-                padding: EdgeInsets.all(_s(20)),
+                padding: EdgeInsets.all(_photoPadding()),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(d.borderRadius),
@@ -517,10 +541,12 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
                 ),
               ),
               if (d.watermarkPosition == WatermarkPosition.belowImage ||
-                  d.watermarkPosition == WatermarkPosition.bottomBar)
+                  d.watermarkPosition == WatermarkPosition.bottomBar ||
+                  d.watermarkPosition == WatermarkPosition.splitBar)
                 _glassInfoBar(textC),
               if (d.watermarkPosition == WatermarkPosition.belowImage ||
                   d.watermarkPosition == WatermarkPosition.bottomBar ||
+                  d.watermarkPosition == WatermarkPosition.splitBar ||
                   d.watermarkPosition == WatermarkPosition.aboveImage)
                 SizedBox(height: _s(8)),
             ],
@@ -533,8 +559,9 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
 
   Widget _glassInfoBar(Color textC) {
     final d = widget.data;
-    final isBar = d.watermarkPosition == WatermarkPosition.bottomBar;
-    final glassW = (_contentW - _s(40)).clamp(80.0, 4000.0);
+    final isBar = d.watermarkPosition == WatermarkPosition.bottomBar ||
+        d.watermarkPosition == WatermarkPosition.splitBar;
+    final glassW = (_contentW - _photoPadding() * 2).clamp(80.0, 4000.0);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: _s(20), vertical: _s(4)),
       child: ClipRRect(
@@ -551,7 +578,9 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
             child: InfoSection(
               data: d.copyWith(textColor: textC),
               brand: _brand,
-              layout: isBar ? InfoLayout.row : InfoLayout.centered,
+              layout: isBar
+                  ? _infoLayoutFor(d.watermarkPosition, bar: true)
+                  : InfoLayout.centered,
               compact: true,
               layoutScale: _infoLayoutScale,
               contentWidth: glassW,
@@ -575,7 +604,8 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
             _photoColumn(_mainImage()),
             if (d.watermarkPosition == WatermarkPosition.belowImage)
               _belowInfo(textC),
-            if (d.watermarkPosition == WatermarkPosition.bottomBar)
+            if (d.watermarkPosition == WatermarkPosition.bottomBar ||
+                d.watermarkPosition == WatermarkPosition.splitBar)
               _bottomBar(Colors.black, textC),
           ],
         ),
@@ -693,7 +723,8 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
         _photoColumn(_mainImage()),
         if (d.watermarkPosition == WatermarkPosition.belowImage)
           _belowInfo(textC),
-        if (d.watermarkPosition == WatermarkPosition.bottomBar)
+        if (d.watermarkPosition == WatermarkPosition.bottomBar ||
+            d.watermarkPosition == WatermarkPosition.splitBar)
           _bottomBar(Colors.transparent, textC),
       ],
     );
@@ -746,7 +777,7 @@ class _WatermarkPreviewState extends State<WatermarkPreview> {
       child: InfoSection(
         data: d.copyWith(textColor: textC),
         brand: _brand,
-        layout: InfoLayout.row,
+        layout: _infoLayoutFor(d.watermarkPosition, bar: true),
         layoutScale: _infoLayoutScale,
         contentWidth: _contentW,
       ),
